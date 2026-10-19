@@ -1,0 +1,94 @@
+/* Tailwind v4: una sola línea reemplaza las antiguas @tailwind base/components/utilities */
+@import "tailwindcss";
+
+/* ───────────────────────────────────────────────
+   @theme = el "tailwind.config" de la v4.
+   Cada variable --color-X genera clases bg-X, text-X, border-X...
+   Cada variable --font-X genera la clase font-X.
+   ─────────────────────────────────────────────── */
+@theme {
+  /* Paleta oficial de ÉLORA */
+  --color-primary: #4a1e2d;   /* burdeos: botones, títulos */
+  --color-secondary: #c48b9f; /* rosa viejo: números, acentos suaves */
+  --color-tertiary: #d4af37;  /* dorado: subrayados, palabra en cursiva */
+  --color-neutral: #faf7f5;   /* marfil: fondo general */
+
+  /* Tonos de apoyo derivados de la paleta (no son colores nuevos, son matices) */
+  --color-ink: #2b1219;       /* texto principal, un burdeos casi negro */
+  --color-muted: #6f5f63;     /* texto secundario */
+  --color-blush: #f8e6ec;     /* círculos rosados de los íconos */
+  --color-sand: #f3efec;      /* fondo del footer */
+  --color-primary-hover: #5e2739;
+
+  /* Tipografías */
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+
+  /* Animaciones reutilizables: generan clases animate-fade-up, etc. */
+  --animate-fade-up: fade-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 1.2s ease both;
+  --animate-modal-in: modal-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-slow-zoom: slow-zoom 14s ease-out both;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  @keyframes modal-in {
+    from { opacity: 0; transform: translateY(16px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes slow-zoom {
+    from { transform: scale(1.08); }
+    to   { transform: scale(1); }
+  }
+}
+
+/* Estilos base del documento */
+@layer base {
+  html { scroll-behavior: smooth; }
+  body {
+    @apply bg-neutral font-sans text-ink antialiased;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display;
+  }
+}
+
+/* Clases propias reutilizables */
+@layer components {
+  /* Texto pequeño en mayúsculas con espaciado: "EL RITUAL EN TRES ACTOS" */
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-muted;
+  }
+  /* Tarjeta blanca con borde suave como en el diseño */
+  .card {
+    @apply rounded-2xl bg-white shadow-[0_1px_2px_rgba(74,30,45,0.04),0_8px_30px_rgba(74,30,45,0.05)];
+  }
+  .btn-primary {
+    @apply inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3.5 text-sm font-semibold text-white
+           transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-lg hover:shadow-primary/20
+           disabled:pointer-events-none disabled:opacity-60;
+  }
+}
+
+/* ── Animación al hacer scroll (la controla el componente <Reveal>) ── */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Respeta a quien desactiva animaciones en su sistema */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal { opacity: 1; transform: none; }
+}
