@@ -1,30 +1,21 @@
-/* Tailwind v4: una sola línea reemplaza las antiguas @tailwind base/components/utilities */
+
 @import "tailwindcss";
 
-/* ───────────────────────────────────────────────
-   @theme = el "tailwind.config" de la v4.
-   Cada variable --color-X genera clases bg-X, text-X, border-X...
-   Cada variable --font-X genera la clase font-X.
-   ─────────────────────────────────────────────── */
 @theme {
-  /* Paleta oficial de ÉLORA */
-  --color-primary: #4a1e2d;   /* burdeos: botones, títulos */
-  --color-secondary: #c48b9f; /* rosa viejo: números, acentos suaves */
-  --color-tertiary: #d4af37;  /* dorado: subrayados, palabra en cursiva */
-  --color-neutral: #faf7f5;   /* marfil: fondo general */
+  --color-primary: #4a1e2d;
+  --color-secondary: #c48b9f;
+  --color-tertiary: #d4af37;
+  --color-neutral: #faf7f5;
 
-  /* Tonos de apoyo derivados de la paleta (no son colores nuevos, son matices) */
-  --color-ink: #2b1219;       /* texto principal, un burdeos casi negro */
-  --color-muted: #6f5f63;     /* texto secundario */
-  --color-blush: #f8e6ec;     /* círculos rosados de los íconos */
-  --color-sand: #f3efec;      /* fondo del footer */
+  --color-ink: #2b1219;
+  --color-muted: #6f5f63;
+  --color-blush: #f8e6ec;
+  --color-sand: #f3efec;
   --color-primary-hover: #5e2739;
 
-  /* Tipografías */
   --font-display: "Playfair Display", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
 
-  /* Animaciones reutilizables: generan clases animate-fade-up, etc. */
   --animate-fade-up: fade-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-fade-in: fade-in 1.2s ease both;
   --animate-modal-in: modal-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -91,4 +82,17 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal { opacity: 1; transform: none; }
+}
+
+.fondohero {
+  background-image: linear-gradient(90deg, #4a1e2d 54%, #ffffff 55%, #ffffff 64%, #ffffff 74%, #4a1e2d 75%);
+}
+
+@media (min-width: 600px) {
+  .fondohero {
+    /* Aquí pones el fondo que quieres para escritorio */
+    background-image: none; 
+    background-color: #6f5f63; /* Ejemplo de color sólido */
+    /* O puedes poner otro linear-gradient diferente */
+  }
 }

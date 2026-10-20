@@ -1,4 +1,4 @@
-import { Archive, ChevronRight, Flower2, PenLine } from 'lucide-react'
+import { Archive, ChevronRight, Flower2, PenLine, Sparkles } from 'lucide-react'
 import Reveal from '../ui/Reveal.jsx'
 import Eyebrow from '../ui/Eyebrow.jsx'
 import { RITUAL_STEPS } from '../../data/content.js'
@@ -11,7 +11,7 @@ export default function Ritual() {
     <section id="ritual" className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:px-24 lg:py-32">
       <div className="grid items-end gap-6 md:grid-cols-2">
         <Reveal>
-          <Eyebrow>El ritual en tres actos</Eyebrow>
+          <Eyebrow icon={Sparkles}>El ritual en tres actos</Eyebrow>
           <h2 className="mt-3 max-w-lg text-4xl leading-tight text-ink lg:text-[44px]">
             Una experiencia concebida para conmover.
           </h2>

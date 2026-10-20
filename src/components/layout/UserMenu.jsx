@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { LogOut, Phone, User } from 'lucide-react'
+import { LogOut, Phone, User, Mail } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext.jsx'
 
 // Primeras letras del nombre: "Valentina Ríos" → "VR", "Vale" → "V"
@@ -72,9 +72,12 @@ export default function UserMenu() {
             </div>
           </div>
           <div className="my-4 h-px bg-secondary/25" />
+          <p className="mb-2.5 flex items-center gap-2.5 truncate text-sm text-muted">
+  <Mail className="size-3.5 shrink-0 text-tertiary" /> <span className="truncate">{profile.email}</span>
+</p>
           <p className="flex items-center gap-2.5 text-sm text-muted">
             <Phone className="size-3.5 text-tertiary" /> {formatPhone(profile.phone)}
-          </p>
+          </p>          
           <button
             onClick={() => { setOpen(false); signOut() }}
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-md border border-secondary/40 py-2.5 text-sm text-ink transition-colors hover:bg-blush"

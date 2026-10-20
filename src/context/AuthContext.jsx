@@ -5,85 +5,110 @@ import { supabase, isSupabaseConfigured } from '../lib/supabase.js'
 const AuthContext = createContext(null)
 const DEMO_KEY = 'elora-demo-profile'
 
-// Lee el perfil (nombre + teléfono) de la tabla "profiles".
-// Si la fila aún no existe, usa los datos guardados en la metadata del usuario.
+// Arma el perfil que usa la UI: nombre y celular de la tabla "profiles",
+// y el correo desde el usuario de Supabase (auth.users).
 async function fetchProfile(user) {
   const { data } = await supabase
     .from('profiles')
     .select('full_name, phone')
     .eq('id', user.id)
     .maybeSingle()
-  return data ?? {
-    full_name: user.user_metadata?.full_name ?? '',
-    phone: user.user_metadata?.phone ?? '',
+  return {
+    full_name: data?.full_name ?? user.user_metadata?.full_name ?? '',
+    phone: data?.phone ?? user.user_metadata?.phone ?? '',
+    email: user.email,
   }
 }
 
 export function AuthProvider({ children }) {
   const navigate = useNavigate()
 
-  const [profile, setProfile] = useState(null)   // { full_name, phone } o null si no hay sesión
-  const [loading, setLoading] = useState(true)   // true mientras se revisa si ya había sesión
-  const [authOpen, setAuthOpen] = useState(false) // ¿el panel de registro está abierto?
-  const [redirectTo, setRedirectTo] = useState(null) // a dónde ir después de registrarse
+  const [profile, setProfile] = useState(null)       // { full_name, phone, email } o null
+  const [loading, setLoading] = useState(true)       // revisando si ya había sesión
+  const [authOpen, setAuthOpen] = useState(false)    // ¿panel abierto?
+  const [authMode, setAuthMode] = useState('register') // 'register' | 'login'
+  const [redirectTo, setRedirectTo] = useState(null) // a dónde ir al terminar
 
-  // 1) Al cargar la página: ¿ya había una sesión abierta?
+  // 1) Al cargar: recuperar sesión y escuchar cambios
   useEffect(() => {
     if (!isSupabaseConfigured) {
       try {
         const saved = localStorage.getItem(DEMO_KEY)
         if (saved) setProfile(JSON.parse(saved))
-      } catch { /* localStorage bloqueado: seguimos sin sesión */ }
+      } catch { /* sin localStorage: seguimos sin sesión */ }
       setLoading(false)
       return
     }
 
-    // Supabase guarda la sesión en el navegador; getSession() la recupera.
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session?.user) setProfile(await fetchProfile(session.user))
       setLoading(false)
     })
 
-    // Escucha cambios (inicio/cierre de sesión) para mantener el estado sincronizado.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT' || !session) setProfile(null)
+      if (!session) { setProfile(null); return }
+      // Supabase recomienda no hacer consultas "await" dentro de este callback
+      // (puede bloquearse), por eso la diferimos con setTimeout.
+      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+        setTimeout(async () => setProfile(await fetchProfile(session.user)), 0)
+      }
     })
     return () => subscription.unsubscribe()
   }, [])
 
-  // 2) Abrir/cerrar el panel. "path" es la página a la que quería ir el usuario.
-  const openAuth = useCallback((path = null) => {
+  // 2) Abrir/cerrar el panel
+  const openAuth = useCallback((path = null, mode = 'register') => {
     setRedirectTo(path)
+    setAuthMode(mode)
     setAuthOpen(true)
   }, [])
   const closeAuth = useCallback(() => setAuthOpen(false), [])
 
-  // 3) Registro con nombre/apodo + teléfono.
-  const register = useCallback(async ({ fullName, phone }) => {
-    const data = { full_name: fullName.trim(), phone }
-
-    if (isSupabaseConfigured) {
-      // Inicio de sesión ANÓNIMO: crea un usuario real en Supabase sin pedir correo
-      // ni contraseña. Así cumplimos con "solo nombre y teléfono".
-      const { data: auth, error } = await supabase.auth.signInAnonymously({
-        options: { data }, // se guarda también en user_metadata como respaldo
-      })
-      if (error) throw error
-
-      // Guardamos el perfil en nuestra tabla (protegida con RLS, ver supabase/schema.sql)
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .upsert({ id: auth.user.id, ...data })
-      if (profileError) throw profileError
-    } else {
-      localStorage.setItem(DEMO_KEY, JSON.stringify(data))
-    }
-
-    setProfile(data)
+  // Paso final común a registro e inicio de sesión
+  const finish = useCallback((newProfile) => {
+    setProfile(newProfile)
     setAuthOpen(false)
     if (redirectTo) navigate(redirectTo)
     setRedirectTo(null)
   }, [navigate, redirectTo])
+
+  // 3) Registro: correo + contraseña (Supabase) + nombre y celular (metadata → trigger → profiles)
+  //    Devuelve { needsConfirmation: true } si Supabase pide confirmar el correo.
+  const register = useCallback(async ({ fullName, phone, email, password }) => {
+    const extra = { full_name: fullName.trim(), phone }
+
+    if (!isSupabaseConfigured) {
+      const demo = { ...extra, email }
+      localStorage.setItem(DEMO_KEY, JSON.stringify(demo))
+      finish(demo)
+      return {}
+    }
+
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: extra }, // el trigger de schema.sql copia esto a la tabla profiles
+    })
+    if (error) throw error
+
+    // Con "Confirm email" activado, Supabase crea el usuario pero NO abre sesión
+    if (!data.session) return { needsConfirmation: true }
+
+    finish(await fetchProfile(data.user))
+    return {}
+  }, [finish])
+
+  // 4) Inicio de sesión para quien ya tiene cuenta
+  const login = useCallback(async ({ email, password }) => {
+    if (!isSupabaseConfigured) {
+      const saved = JSON.parse(localStorage.getItem(DEMO_KEY) || 'null')
+      finish(saved ?? { full_name: email.split('@')[0], phone: '', email })
+      return
+    }
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) throw error
+    finish(await fetchProfile(data.user))
+  }, [finish])
 
   const signOut = useCallback(async () => {
     if (isSupabaseConfigured) await supabase.auth.signOut()
@@ -92,7 +117,7 @@ export function AuthProvider({ children }) {
     navigate('/')
   }, [navigate])
 
-  // 4) Atajo para botones: "ve a X si hay sesión; si no, pide registro".
+  // 5) "Ve a X si hay sesión; si no, abre el panel"
   const requireAuth = useCallback((path) => {
     if (profile) navigate(path)
     else openAuth(path)
@@ -100,13 +125,13 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(() => ({
     profile, loading, isLoggedIn: Boolean(profile),
-    authOpen, openAuth, closeAuth, register, signOut, requireAuth,
-  }), [profile, loading, authOpen, openAuth, closeAuth, register, signOut, requireAuth])
+    authOpen, authMode, setAuthMode, openAuth, closeAuth,
+    register, login, signOut, requireAuth,
+  }), [profile, loading, authOpen, authMode, openAuth, closeAuth, register, login, signOut, requireAuth])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
-// Hook para usar la sesión en cualquier componente: const { profile } = useAuth()
 // eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext)
