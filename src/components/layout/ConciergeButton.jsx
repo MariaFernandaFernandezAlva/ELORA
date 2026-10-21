@@ -1,8 +1,12 @@
 import { MessagesSquare } from 'lucide-react'
 import { WHATSAPP_URL } from '../../data/content.js'
+import { useLocation } from 'react-router-dom'
 
 // Botón flotante "Concierge en vivo" (abajo a la derecha) que abre WhatsApp
 export default function ConciergeButton() {
+  const { pathname } = useLocation()
+  if (pathname.startsWith('/arma-tu-regalo')) return null
+
   return (
     <a
       href={WHATSAPP_URL}
