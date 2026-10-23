@@ -12,18 +12,18 @@ import { BOX_COLORS, BOX_DESIGNS, formatPrice, getColor, getDesign } from '../..
 //   onSelect / onCustomize / onPreview → avisan al padre
 // ─────────────────────────────────────────────────────────────
 
-export default function BoxCard({ box, custom, selected, onSelect, onCustomize, onPreview }) {
+export default function BoxCard({ box, custom, selected, locked, onSelect, onCustomize, onPreview }) {
   const color = getColor(custom.color)
   const design = getDesign(custom.design)
 
   return (
     <article
       onClick={onSelect} // clic en cualquier parte de la tarjeta = seleccionarla
-      className={`relative flex cursor-pointer flex-col rounded-2xl border-2 bg-white p-5 transition-all duration-500 ${
+      className={`relative flex cursor-pointer flex-col rounded-2xl border-2 bg-white p-5 transition-all duration-500 ${locked ? 'opacity-50 grayscale' : ''} ${
         selected
           ? 'border-primary shadow-[0_24px_60px_rgba(74,30,45,0.14)] lg:-translate-y-2'
           : 'border-transparent shadow-[0_1px_2px_rgba(74,30,45,0.04),0_8px_30px_rgba(74,30,45,0.05)] hover:-translate-y-1'
-      }`}
+      }` }
     >
       {/* Etiqueta "La más elegida" montada sobre el borde superior */}
       {box.featured && (
@@ -88,6 +88,11 @@ export default function BoxCard({ box, custom, selected, onSelect, onCustomize, 
         <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] ${selected ? 'bg-blush text-primary' : 'bg-sand text-muted'}`}>
           {box.capacityLabel}
         </span>
+        {locked && (
+          <p className="mt-2 text-xs font-semibold text-primary">
+            Tu cofre tiene más productos de los que entran aquí
+          </p>
+        )}
       </div>
       <p className="mt-2 text-[13px] leading-relaxed text-muted">{box.description}</p>
 

@@ -44,6 +44,7 @@ export const BOXES = [
     includes: 'Viruta de algodón protectora, caligrafía a mano en tarjeta de algodón y lacre de cera botánico.',
     defaults: { color: 'rosa', design: 'lazo' },
     shape: { w: 96, h: 64, d: 56, kind: 'coffret' },
+    layout: { cols: 2, hero: [1, 2] },
     example: {
       items: [
         { art: 'vase', label: 'Mini bouquet' },
@@ -72,6 +73,7 @@ export const BOXES = [
     includes: 'Lecho acolchado en terciopelo, división modulable, tarjeta en sobre sellado con lacre real y cinta de seda.',
     defaults: { color: 'nogal', design: 'monograma' },
     shape: { w: 132, h: 50, d: 62, kind: 'chest' },
+    layout: { cols: 3, hero: [1, 2] },
     example: {
       items: [
         { art: 'wine', label: 'Vino de autor' },
@@ -101,6 +103,7 @@ export const BOXES = [
     includes: 'Forro acolchado multicompartimento, tarjetas personalizadas con membrete y lazo nupcial o corporativo.',
     defaults: { color: 'burdeos', design: 'liso' },
     shape: { w: 150, h: 74, d: 60, kind: 'trunk' },
+    layout: { cols: 4, hero: [2, 2] },
     example: {
       items: [
         { art: 'champagne', label: 'Champagne reserva' },

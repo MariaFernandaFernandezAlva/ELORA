@@ -7,7 +7,7 @@ import { useGiftBuilder } from '../../context/GiftBuilderContext.jsx'
 
 // Paso 1 completo: encabezado + 3 tarjetas + barra inferior + modal
 export default function BoxStep() {
-  const { boxId, custom, selection, selectBox, customize, next } = useGiftBuilder()
+  const { boxId, custom, selection, selectBox, customize, next, canUseBox } = useGiftBuilder()
   const [previewId, setPreviewId] = useState(null) // id de la caja cuyo ejemplo está abierto
   const previewBox = getBox(previewId)
 
@@ -29,6 +29,7 @@ export default function BoxStep() {
           <div key={box.id} className="flex animate-fade-up" style={{ animationDelay: `${i * 110}ms` }}>
             <BoxCard
               box={box}
+              locked={!canUseBox(box.id)}
               custom={custom[box.id]}
               selected={box.id === boxId}
               onSelect={() => selectBox(box.id)}

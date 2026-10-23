@@ -3,6 +3,9 @@ import { GiftBuilderProvider, useGiftBuilder } from '../context/GiftBuilderConte
 import Stepper from '../components/builder/Stepper.jsx'
 import BoxStep from '../components/builder/BoxStep.jsx'
 import StepPlaceholder from '../components/builder/StepPlaceholder.jsx'
+import ProductStep from '../components/builder/ProductStep.jsx'
+import BuilderToast from '../components/builder/BuilderToast.jsx'
+import ResizeBanner from '../components/builder/ResizeBanner.jsx'
 
 // El Provider envuelve solo esta página: el estado del regalo no le
 // importa al resto del sitio. Como se guarda en sessionStorage, no se
@@ -28,7 +31,7 @@ function Builder() {
       <Stepper />
       {/* key={step} hace que cada paso entre con la animación fade-up */}
       <div key={step} className="mt-12 animate-fade-up">
-        {step === 0 ? <BoxStep /> : <StepPlaceholder />}
+        {step === 0 ? (<><ResizeBanner /><BoxStep /></>) : step === 1 ? <ProductStep /> : <StepPlaceholder />}
       </div>
     </main>
   )
