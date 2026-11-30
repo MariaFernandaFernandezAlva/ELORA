@@ -18,7 +18,7 @@ export default function BoxStep() {
         <h1 className="mt-4 text-4xl leading-[1.12] text-primary sm:text-5xl">
           Un gran regalo empieza<br className="hidden sm:block" /> con la caja perfecta.
         </h1>
-        <p className="mt-4 text-sm leading-relaxed text-muted">
+        <p className="mt-4 text-base leading-relaxed text-muted">
           Elige el tamaño que mejor acompañe tus detalles.<br />Nosotros ponemos la elegancia; tú, la intención.
         </p>
       </header>

@@ -67,17 +67,17 @@ export default function ProductStep() {
   return (
     <section>
       <header className="max-w-2xl">
-        <p className="eyebrow">Paso 2 · Añadir productos</p>
-        <h1 className="mt-3 text-4xl leading-tight text-ink sm:text-5xl">Llena tu cofre</h1>
-        <p className="mt-3 text-base leading-relaxed text-muted">
+        <p className="eyebrow flex items-center gap-3"><span className="h-px w-8 bg-tertiary" /> Paso 2 · Añadir productos</p>
+        <h1 className="mt-4 text-4xl leading-[1.12] text-ink sm:text-5xl">Llena tu cofre</h1>
+        <p className="mt-4 text-base leading-relaxed text-muted">
           Elige las piezas que irán dentro. Cada producto ocupa una ranura y puedes repetirlo las veces que quieras, mientras haya espacio.
         </p>
       </header>
 
-      {/* Filtros. scroll-mt-28: al subir con la paginación, deja espacio para el menú fijo de arriba */}
+      {/* Filtros */}
       <div
         ref={catalogRef}
-        className="mt-8 flex scroll-mt-28 gap-2 overflow-x-auto pb-2 [scrollbar-width:none]"
+        className="mt-8 flex flex-wrap scroll-mt-28 gap-2 overflow-x-auto pb-2 scrollbar-none"
         role="group"
         aria-label="Filtrar por categoría"
       >
@@ -102,9 +102,9 @@ export default function ProductStep() {
         })}
       </div>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+      <div className="mt-6 flex flex-col-reverse gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
         {/* Columna izquierda: catálogo */}
-        <div>
+        <div className="w-full min-w-0">
           {error ? (
             <div className="card flex flex-col items-start gap-4 p-6">
               <p className="text-sm text-muted">{error}</p>
