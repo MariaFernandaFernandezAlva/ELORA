@@ -157,7 +157,7 @@ export default function ProductStep() {
         </aside>
       </div>
 
-      <ItemsBar />
+      <ItemsBar nextLabel="Continuar al paso 3: Personaliza tu carta" />
     </section>
   )
 }

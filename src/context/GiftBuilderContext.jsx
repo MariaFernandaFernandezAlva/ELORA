@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer } from 'react'
 import { BOXES, STEPS, getBox, getColor, getDesign } from '../data/boxes.js'
 import { countSlots } from '../utils/cofre.js'
+import { INITIAL_CARD, isCardComplete } from '../data/card.js'
 
 // ─────────────────────────────────────────────────────────────
 // Estado del regalo que se está armando, compartido por los 4 pasos.
@@ -18,12 +19,14 @@ const STORAGE_KEY = 'elora-gift-draft'
 // - boxId:  caja seleccionada. Arranca en la "más elegida".
 // - custom: color y exterior elegidos EN CADA tarjeta.
 // - items:  productos del cofre EN EL ORDEN en que se eligieron: [{ product, qty }]
+// - card:   la carta del paso 3 (motivo, caligrafía, sello, nombres y mensaje).
 // - notice: aviso flotante del momento ({ kind, at, ... }) o null. No se guarda en sessionStorage.
 const INITIAL = {
   step: 0,
   boxId: BOXES.find((b) => b.featured)?.id ?? null,
   custom: Object.fromEntries(BOXES.map((b) => [b.id, { ...b.defaults }])),
   items: [],
+  card: INITIAL_CARD,
   notice: null,
 }
 
@@ -94,6 +97,10 @@ function reducer(state, action) {
       return { ...state, items }
     }
 
+    // patch trae solo lo que cambió, ej. { motive: 'gratitud' } o { to: 'Ana' }
+    case 'setCard':
+      return { ...state, card: { ...state.card, ...action.patch }, notice: null }
+
     case 'goTo': {
       // Math.min/max evita pasos fuera de rango (menor a 0 o mayor a 3)
       const target = Math.max(0, Math.min(STEPS.length - 1, action.step))
@@ -106,6 +113,10 @@ function reducer(state, action) {
       // No se puede avanzar a Personaliza/Confirma con el cofre vacío
       if (target >= 2 && slots === 0) {
         return { ...state, notice: makeNotice('need-items', action.at) }
+      }
+      // No se puede pasar a Confirma sin los datos obligatorios de la carta
+      if (target === 3 && !isCardComplete(state.card)) {
+        return { ...state, notice: makeNotice('need-card', action.at) }
       }
       return { ...state, step: target, notice: null }
     }
@@ -137,6 +148,7 @@ function loadDraft() {
       boxId: getBox(saved.boxId) ? saved.boxId : INITIAL.boxId,
       custom: { ...INITIAL.custom, ...saved.custom },
       items,
+      card: { ...INITIAL.card, ...saved.card },
       notice: null,
     }
   } catch {
@@ -162,6 +174,7 @@ export function GiftBuilderProvider({ children }) {
   const startResize = useCallback(() => dispatch({ type: 'goTo', step: 0, force: true, at: Date.now() }), [])
   const addItem = useCallback((product) => dispatch({ type: 'addItem', product, at: Date.now() }), [])
   const removeOne = useCallback((productId) => dispatch({ type: 'removeOne', productId }), [])
+  const setCard = useCallback((patch) => dispatch({ type: 'setCard', patch }), [])
   const dismissNotice = useCallback(() => dispatch({ type: 'dismissNotice' }), [])
   const reset = useCallback(() => dispatch({ type: 'reset' }), [])
 
@@ -206,11 +219,12 @@ export function GiftBuilderProvider({ children }) {
       startResize,
       addItem,
       removeOne,
+      setCard,
       canUseBox,
       dismissNotice,
       reset,
     }),
-    [state, selection, summary, selectBox, customize, goTo, startResize, addItem, removeOne, canUseBox, dismissNotice, reset]
+    [state, selection, summary, selectBox, customize, goTo, startResize, addItem, removeOne, setCard, canUseBox, dismissNotice, reset]
   )
 
   return <GiftBuilderContext.Provider value={value}>{children}</GiftBuilderContext.Provider>

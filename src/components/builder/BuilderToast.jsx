@@ -17,6 +17,10 @@ const MESSAGES = {
     title: 'Tu cofre está vacío',
     body: 'Añade al menos un producto para continuar.',
   }),
+  'need-card': () => ({
+    title: 'A tu carta le faltan datos',
+    body: 'Completa para quién es, de parte de quién y el mensaje para continuar.',
+  }),
   'box-too-small': (n) => ({
     title: 'Esa caja es muy pequeña',
     body: `Tienes ${n.slots} productos y esa caja admite ${n.max}. Si la quieres, vuelve al paso 2 y quita ${n.slots - n.max}.`,

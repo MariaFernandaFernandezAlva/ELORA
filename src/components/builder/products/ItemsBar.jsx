@@ -5,7 +5,12 @@ import { useGiftBuilder } from '../../../context/GiftBuilderContext.jsx'
 import { formatPrice } from '../../../data/boxes.js'
 import ProductImage from './ProductImage.jsx'
 
-export default function ItemsBar() {
+// La usan el paso 2 y el 3:
+// - nextLabel:  texto del botón
+// - incomplete: se ve atenuado (al hacer clic, el contexto explica qué falta)
+// - children:   contenido extra junto al cofre (en el paso 3, la miniatura de la carta)
+// - compact:    solo las figuras, sin el texto del cofre (paso 3)
+export default function ItemsBar({ nextLabel, incomplete = false, compact = false, children }) {
   const { items, selection, summary, next } = useGiftBuilder()
   const { box, color, design } = selection
 
@@ -18,8 +23,9 @@ export default function ItemsBar() {
 
   return (
     <div className="sticky bottom-4 z-20 mt-10">
-      <div className="flex flex-col gap-4 rounded-2xl border border-secondary/20 bg-white/95 px-5 py-3.5 shadow-[0_12px_40px_rgba(74,30,45,0.12)] backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-secondary/20 bg-white/95 px-5 py-3.5 shadow-[0_12px_40px_rgba(74,30,45,0.12)] backdrop-blur lg:flex-row lg:items-center lg:justify-between">
         
+        <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3">
         <div className="flex min-w-0 items-center gap-3">
           {/* Contenedor relativo para poder posicionar la lista flotante */}
           <div className="relative flex shrink-0 items-center">
@@ -81,6 +87,7 @@ export default function ItemsBar() {
             )}
           </div>
 
+          {!compact && (
           <div className="min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
               Tu cofre · {summary.slots} de {summary.capacity} ranuras
@@ -89,15 +96,18 @@ export default function ItemsBar() {
               {box.name} <span className="font-sans text-sm text-muted">({formatPrice(summary.total)})</span>
             </p>
           </div>
+          )}
+        </div>
+        {children}
         </div>
 
         <button
           type="button"
           onClick={next}
-          aria-disabled={empty}
+          aria-disabled={empty || incomplete}
           className="btn-primary shrink-0 justify-center rounded-full text-xs uppercase tracking-[0.12em] aria-disabled:opacity-60 aria-disabled:hover:translate-y-0 aria-disabled:hover:shadow-none"
         >
-          Continuar al paso 3: Personaliza tu carta <ArrowRight className="size-4" />
+          {nextLabel} <ArrowRight className="size-4" />
         </button>
       </div>
     </div>
