@@ -66,7 +66,7 @@ export default function CardStep() {
                     <span className={`text-[10px] font-bold uppercase tracking-widest ${active ? 'text-tertiary' : 'text-muted'}`}>{s.tag}</span>
                     {/* !text-current: en el botón la muestra toma el color del botón, no el de la tinta */}
                     <span className="my-1 text-lg">
-                      <span className={`text-current! [text-shadow:none]! ${s.className}`}>{s.name}</span>
+                      <span className={`text-current! text-shadow-none! ${s.className}`}>{s.name}</span>
                     </span>
                     <span className={`text-xs leading-relaxed ${active ? 'text-secondary' : 'text-muted'}`}>{s.hint}</span>
                   </Option>
@@ -144,9 +144,6 @@ export default function CardStep() {
           </Block>
         </div>
 
-        {/* Columna derecha. sticky (no fixed): acompaña el scroll pero solo dentro de esta grilla.
-            Solo en escritorio; en móvil queda debajo del formulario.
-            El max-h evita que en pantallas bajas la carta quede tapada por la barra inferior. */}
         <aside className="lg:sticky lg:top-24 lg:max-h-[calc(100dvh-13rem)] lg:overflow-y-auto lg:rounded-2xl">
           <CardPreview card={card} sealRun={sealRun} onOpen={() => setSealRun(0)} />
         </aside>
@@ -168,9 +165,9 @@ function CardThumb() {
     <div
       role="img"
       aria-label={`Tu carta con sello ${seal.name}`}
-      className="grid h-11 w-16 shrink-0 place-items-center rounded-md border border-secondary/30 bg-neutral shadow-sm"
+      className="grid h-8 w-14 shrink-0 place-items-center rounded-md border border-secondary/30 bg-neutral shadow-sm"
     >
-      <WaxSeal seal={seal} className="size-7" />
+      <WaxSeal seal={seal} className="size-5" />
     </div>
   )
 }
