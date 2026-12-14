@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import UserMenu from './UserMenu.jsx'
+import MobileMenu from './MobileMenu.jsx'
 
 const LINKS = [
   { to: '/', label: 'Inicio', private: false },
@@ -43,7 +44,7 @@ export default function Navbar() {
           <span className="mt-1 block text-[9px] font-medium uppercase tracking-[0.32em] text-muted">El arte de regalar</span>
         </Link>
 
-        {/* Navegación (en móvil se oculta; se agrega menú móvil cuando existan las otras páginas) */}
+        {/* Navegación (en móvil se usa MobileMenu) */}
         <ul className="hidden items-center gap-10 md:flex">
           {LINKS.map((link) => (
             <li key={link.to}>
@@ -63,7 +64,11 @@ export default function Navbar() {
           ))}
         </ul>
 
-        <UserMenu key={pathname} />
+        {/* key: al cambiar de página, los menús se cierran solos */}
+        <div className="flex items-center gap-3">
+          <UserMenu key={`user-${pathname}`} />
+          <MobileMenu key={`menu-${pathname}`} links={LINKS} onLinkClick={handleClick} />
+        </div>
       </nav>
     </header>
   )
