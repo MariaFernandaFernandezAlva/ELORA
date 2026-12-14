@@ -2,9 +2,9 @@ import { useEffect } from 'react'
 import { GiftBuilderProvider, useGiftBuilder } from '../context/GiftBuilderContext.jsx'
 import Stepper from '../components/builder/Stepper.jsx'
 import BoxStep from '../components/builder/BoxStep.jsx'
-import StepPlaceholder from '../components/builder/StepPlaceholder.jsx'
 import ProductStep from '../components/builder/ProductStep.jsx'
 import CardStep from '../components/builder/CardStep.jsx'
+import ConfirmStep from '../components/builder/ConfirmStep.jsx'
 import BuilderToast from '../components/builder/BuilderToast.jsx'
 import ResizeBanner from '../components/builder/ResizeBanner.jsx'
 
@@ -35,7 +35,7 @@ function Builder() {
         {step === 0 ? (<><ResizeBanner /><BoxStep /></>)
           : step === 1 ? <ProductStep />
           : step === 2 ? <CardStep />
-          : <StepPlaceholder />}
+          : <ConfirmStep />}
       </div>
       <BuilderToast />
     </main>

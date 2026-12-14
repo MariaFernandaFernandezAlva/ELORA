@@ -36,7 +36,8 @@ export default function Stepper() {
                 >
                   {done ? <Check className="size-4" strokeWidth={2.5} /> : String(i + 1).padStart(2, '0')}
                 </span>
-                {/* En móvil solo se ve la etiqueta del paso actual para que no se amontonen */}
+                {/* En móvil no caben los nombres: los completados dicen "Listo" y el actual su nombre */}
+                {done && <span className="text-[11px] leading-tight font-medium text-primary sm:hidden">Listo</span>}
                 <span className={`text-center text-[11px] leading-tight sm:text-xs ${current ? 'font-medium text-ink' : 'hidden text-muted sm:block'}`}>
                   {s.label}
                 </span>

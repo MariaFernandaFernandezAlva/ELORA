@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer 
 import { BOXES, STEPS, getBox, getColor, getDesign } from '../data/boxes.js'
 import { countSlots } from '../utils/cofre.js'
 import { INITIAL_CARD, isCardComplete } from '../data/card.js'
+import { INITIAL_DELIVERY } from '../data/delivery.js'
 
 // ─────────────────────────────────────────────────────────────
 // Estado del regalo que se está armando, compartido por los 4 pasos.
@@ -20,6 +21,7 @@ const STORAGE_KEY = 'elora-gift-draft'
 // - custom: color y exterior elegidos EN CADA tarjeta.
 // - items:  productos del cofre EN EL ORDEN en que se eligieron: [{ product, qty }]
 // - card:   la carta del paso 3 (motivo, caligrafía, sello, nombres y mensaje).
+// - delivery: entrega y pago del paso 4 (fecha, franja, dirección, etc.).
 // - notice: aviso flotante del momento ({ kind, at, ... }) o null. No se guarda en sessionStorage.
 const INITIAL = {
   step: 0,
@@ -27,6 +29,7 @@ const INITIAL = {
   custom: Object.fromEntries(BOXES.map((b) => [b.id, { ...b.defaults }])),
   items: [],
   card: INITIAL_CARD,
+  delivery: INITIAL_DELIVERY,
   notice: null,
 }
 
@@ -101,6 +104,12 @@ function reducer(state, action) {
     case 'setCard':
       return { ...state, card: { ...state.card, ...action.patch }, notice: null }
 
+    case 'setDelivery':
+      return { ...state, delivery: { ...state.delivery, ...action.patch }, notice: null }
+
+    case 'notify':
+      return { ...state, notice: makeNotice(action.kind, action.at) }
+
     case 'goTo': {
       // Math.min/max evita pasos fuera de rango (menor a 0 o mayor a 3)
       const target = Math.max(0, Math.min(STEPS.length - 1, action.step))
@@ -149,6 +158,7 @@ function loadDraft() {
       custom: { ...INITIAL.custom, ...saved.custom },
       items,
       card: { ...INITIAL.card, ...saved.card },
+      delivery: { ...INITIAL.delivery, ...saved.delivery },
       notice: null,
     }
   } catch {
@@ -175,6 +185,8 @@ export function GiftBuilderProvider({ children }) {
   const addItem = useCallback((product) => dispatch({ type: 'addItem', product, at: Date.now() }), [])
   const removeOne = useCallback((productId) => dispatch({ type: 'removeOne', productId }), [])
   const setCard = useCallback((patch) => dispatch({ type: 'setCard', patch }), [])
+  const setDelivery = useCallback((patch) => dispatch({ type: 'setDelivery', patch }), [])
+  const notify = useCallback((kind) => dispatch({ type: 'notify', kind, at: Date.now() }), [])
   const dismissNotice = useCallback(() => dispatch({ type: 'dismissNotice' }), [])
   const reset = useCallback(() => dispatch({ type: 'reset' }), [])
 
@@ -220,11 +232,13 @@ export function GiftBuilderProvider({ children }) {
       addItem,
       removeOne,
       setCard,
+      setDelivery,
+      notify,
       canUseBox,
       dismissNotice,
       reset,
     }),
-    [state, selection, summary, selectBox, customize, goTo, startResize, addItem, removeOne, setCard, canUseBox, dismissNotice, reset]
+    [state, selection, summary, selectBox, customize, goTo, startResize, addItem, removeOne, setCard, setDelivery, notify, canUseBox, dismissNotice, reset]
   )
 
   return <GiftBuilderContext.Provider value={value}>{children}</GiftBuilderContext.Provider>
