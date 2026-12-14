@@ -4,8 +4,8 @@
 
 export const IMAGES = {
   hero: '/images/hero.jpg',
-  inspiration1: '/images/inspiracion-1.jpg',
-  inspiration2: '/images/inspiracion-2.jpg',
+  inspiration1: '/images/maison-interior.jpg',
+  inspiration2: '/images/petite-interior.jpg',
 }
 
 export const WHATSAPP_URL = 'https://wa.me/51987654321'

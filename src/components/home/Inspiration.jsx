@@ -7,7 +7,7 @@ import { INSPIRATIONS } from '../../data/content.js'
 // Foto con zoom suave al pasar el mouse y etiqueta flotante
 function CardImage({ src, alt, tag }) {
   return (
-    <div className="relative aspect-[16/10] overflow-hidden bg-blush">
+    <div className="relative aspect-16/10 overflow-hidden bg-blush">
       <img
         src={src} alt={alt} loading="lazy"
         className="size-full object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-105"
@@ -57,8 +57,8 @@ export default function Inspiration() {
           </Reveal>
 
           <Reveal delay={140} className="card group flex flex-col overflow-hidden lg:col-span-5">
-            <CardImage src={secondary.image} alt={secondary.title} tag={secondary.tag} />
-            <div className="flex flex-1 flex-col justify-end p-7 sm:p-8">
+            <CardImage src={secondary.image} alt={secondary.title} tag={secondary.tag}/>
+            <div className="flex flex-1 flex-col justify-start p-7 sm:p-8">
               <h3 className="text-xl text-ink">{secondary.title}</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-muted">{secondary.text}</p>
               <div className="mt-5 flex items-center justify-between">
