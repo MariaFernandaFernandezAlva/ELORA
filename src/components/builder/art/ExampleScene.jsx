@@ -25,7 +25,7 @@ export function getItemDelays(n) {
   );
 }
 
-function getItemLayout(n) {
+export function getItemLayout(n) {
   const spread = (count, from, to) =>
     count === 1
       ? [0.5]

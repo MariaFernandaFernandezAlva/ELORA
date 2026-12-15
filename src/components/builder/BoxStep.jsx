@@ -2,13 +2,14 @@ import { useState } from 'react'
 import BoxCard from './BoxCard.jsx'
 import ExampleModal from './ExampleModal.jsx'
 import SelectionBar from './SelectionBar.jsx'
-import { BOXES, getBox } from '../../data/boxes.js'
 import { useGiftBuilder } from '../../context/GiftBuilderContext.jsx'
+import { useCatalog } from '../../context/CatalogContext.jsx'
 
 // Paso 1 completo: encabezado + 3 tarjetas + barra inferior + modal
 export default function BoxStep() {
   const { boxId, custom, selection, selectBox, customize, next, canUseBox } = useGiftBuilder()
   const [previewId, setPreviewId] = useState(null) // id de la caja cuyo ejemplo está abierto
+  const { boxes, getBox } = useCatalog()
   const previewBox = getBox(previewId)
 
   return (
@@ -25,7 +26,7 @@ export default function BoxStep() {
 
       {/* pt-4 deja espacio para la etiqueta "La más elegida" que sobresale */}
       <div className="mt-10 grid gap-6 pt-4 md:grid-cols-2 lg:grid-cols-3">
-        {BOXES.map((box, i) => (
+        {boxes.map((box, i) => (
           <div key={box.id} className="flex animate-fade-up" style={{ animationDelay: `${i * 110}ms` }}>
             <BoxCard
               box={box}

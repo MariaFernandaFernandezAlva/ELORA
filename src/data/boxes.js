@@ -21,19 +21,18 @@ export const BOX_DESIGNS = [
   { id: 'monograma', name: 'Monograma dorado', hint: 'Filete y sello en pan de oro' },
 ]
 
-// Las 3 cajas.
+// Las 3 cajas: solo la parte VISUAL y de textos.
+// El nombre, el precio y la capacidad (maxItems) viven en la tabla "boxes" de Supabase
+// (supabase/catalog.sql) y se unen a estos datos por "id" en CatalogContext.
 // - shape: proporciones del dibujo SVG (ancho, alto y profundidad en "unidades de dibujo").
 // - defaults: color y exterior con que aparece cada tarjeta al entrar.
 // - example: los 3 objetos que caen dentro de la caja en la animación del modal.
 export const BOXES = [
   {
     id: 'petite',
-    name: 'Petite Coffret',
     ideal: 'Detalle íntimo & agradecimiento',
-    price: 45,
     dimensions: '20 × 20 × 12 cm',
     capacityLabel: 'Hasta 3 ítems',
-    maxItems: 3,
     description:
       'Cartón rígido estructurado de 2 mm forrado en lino ecológico, con ribbon de satén empolvado y cierre imantado invisible.',
     fits: [
@@ -56,13 +55,10 @@ export const BOXES = [
   },
   {
     id: 'maison',
-    name: 'Maison Signature',
     ideal: 'Aniversario & pareja',
     featured: true, // muestra la etiqueta "La más elegida"
-    price: 75,
     dimensions: '30 × 25 × 15 cm',
     capacityLabel: 'Hasta 5 ítems',
-    maxItems: 5,
     description:
       'Madera de pino curada y lacada a mano en el tono que elijas, con forro interior en terciopelo suave y herrajes pulidos champagne.',
     fits: [
@@ -87,12 +83,9 @@ export const BOXES = [
   },
   {
     id: 'grand',
-    name: 'Grand Royale',
     ideal: 'Gran celebración o corporativo',
-    price: 115,
     dimensions: '42 × 32 × 18 cm',
     capacityLabel: 'Hasta 8–9 ítems',
-    maxItems: 9,
     description:
       'Baúl rígido arquitectónico con doble compuerta desplegable, bisagras en bronce envejecido y grabado tipográfico en pan de oro.',
     fits: [
@@ -122,7 +115,6 @@ export const BOXES = [
 ]
 
 // ── Pequeñas utilidades para buscar por id y dar formato ──
-export const getBox = (id) => BOXES.find((b) => b.id === id) ?? null
 export const getColor = (id) => BOX_COLORS.find((c) => c.id === id) ?? BOX_COLORS[0]
 export const getDesign = (id) => BOX_DESIGNS.find((d) => d.id === id) ?? BOX_DESIGNS[0]
 export const formatPrice = (n) => `S/ ${n.toFixed(2)}`

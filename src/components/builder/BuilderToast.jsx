@@ -25,10 +25,6 @@ const MESSAGES = {
     title: 'Faltan datos de entrega',
     body: 'Revisa los campos marcados para sellar tu pedido.',
   }),
-  'order-ready': () => ({
-    title: 'Tus datos están completos',
-    body: 'El armado del pedido y el envío por WhatsApp estarán disponibles pronto.',
-  }),
   'box-too-small': (n) => ({
     title: 'Esa caja es muy pequeña',
     body: `Tienes ${n.slots} productos y esa caja admite ${n.max}. Si la quieres, vuelve al paso 2 y quita ${n.slots - n.max}.`,

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CalendarCheck, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useCatalog } from '../../../context/CatalogContext.jsx'
 import { dateLimits, formatLongDate, isDateAvailable, isHighDemand, toISO } from '../../../data/delivery.js'
 
 const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
@@ -7,8 +8,9 @@ const monthStart = (d) => new Date(d.getFullYear(), d.getMonth(), 1)
 
 // Calendario de un mes (la semana empieza en lunes). value y onChange usan "AAAA-MM-DD".
 export default function DeliveryCalendar({ value, onChange }) {
-  const { min, max } = dateLimits()
-  const selected = isDateAvailable(value) ? value : null
+  const { rules } = useCatalog()
+  const { min, max } = dateLimits(rules)
+  const selected = isDateAvailable(value, rules) ? value : null
   const [month, setMonth] = useState(() => monthStart(selected ? new Date(`${selected}T00:00:00`) : min))
 
   const year = month.getFullYear()
@@ -43,7 +45,7 @@ export default function DeliveryCalendar({ value, onChange }) {
         {days.map((d) => {
           const iso = toISO(d)
           const outside = d.getMonth() !== m
-          const available = !outside && isDateAvailable(iso)
+          const available = !outside && isDateAvailable(iso, rules)
           const active = !outside && iso === selected
           return (
             <button
@@ -62,7 +64,7 @@ export default function DeliveryCalendar({ value, onChange }) {
               {d.getDate()}
               {active ? (
                 <span className="text-[9px] font-bold uppercase text-tertiary">Elegido</span>
-              ) : available && isHighDemand(d) ? (
+              ) : available && isHighDemand(d, rules) ? (
                 <span className="text-[9px] font-semibold leading-none text-[#7a6420]">Alta demanda</span>
               ) : null}
             </button>

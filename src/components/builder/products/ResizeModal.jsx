@@ -1,13 +1,15 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useGiftBuilder } from '../../../context/GiftBuilderContext.jsx'
-import { BOXES, formatPrice } from '../../../data/boxes.js'
+import { useCatalog } from '../../../context/CatalogContext.jsx'
+import { formatPrice } from '../../../data/boxes.js'
 
 // Panel que explica las reglas ANTES de volver al paso 1.
 // createPortal lo dibuja directo en <body>: el contenedor del paso tiene transform
 // (animación fade-up) y eso rompería el position: fixed del fondo oscuro.
 export default function ResizeModal({ open, onClose }) {
   const { selection, summary, canUseBox, startResize } = useGiftBuilder()
+  const { boxes } = useCatalog()
 
   // Cerrar con la tecla Escape
   useEffect(() => {
@@ -42,7 +44,7 @@ export default function ResizeModal({ open, onClose }) {
 
         {/* Qué cajas quedan disponibles con lo que lleva ahora */}
         <ul className="mt-5 space-y-2">
-          {BOXES.map((b) => {
+          {boxes.map((b) => {
             const ok = canUseBox(b.id)
             const current = b.id === selection.box.id
             const extra = n - b.maxItems

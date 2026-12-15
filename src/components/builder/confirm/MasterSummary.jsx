@@ -2,7 +2,7 @@ import { Archive, BadgeCheck, Headset, MapPin, PenLine, Stamp } from 'lucide-rea
 import { useGiftBuilder } from '../../../context/GiftBuilderContext.jsx'
 import { formatPrice } from '../../../data/boxes.js'
 import { getScript, getSeal } from '../../../data/card.js'
-import { getDistrict, getSlot } from '../../../data/delivery.js'
+import { useCatalog } from '../../../context/CatalogContext.jsx'
 import { WHATSAPP_URL } from '../../../data/content.js'
 import { expandUnits } from '../../../utils/cofre.js'
 import BoxIllustration from '../art/BoxIllustration.jsx'
@@ -17,11 +17,12 @@ const GUARANTEES = [
 // Columna derecha del paso 4: todo lo elegido, el desglose y el botón final.
 export default function MasterSummary({ recipient, onSeal }) {
   const { selection, items, summary, card, delivery } = useGiftBuilder()
+  const { getDistrict, getSlot } = useCatalog()
   const { box, color, design } = selection
   const seal = getSeal(card.seal)
   const district = getDistrict(delivery.district)
   const slot = getSlot(delivery.slot)
-  // Estimado para mostrar: el total real deberá calcularlo la base de datos
+  // Estimado para mostrar: el total real lo calcula la base de datos al sellar el pedido
   const total = summary.total + (district?.fee ?? 0) + slot.extra
   const pieces = summary.slots === 1 ? 'pieza' : 'piezas'
 
