@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Banknote, CircleCheck, MapPin, MessageSquareText, ShieldCheck, Star } from 'lucide-react'
 import { useGiftBuilder } from '../../context/GiftBuilderContext.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
-import { DISTRICTS, PAYMENT_METHODS, TIME_SLOTS, validateDelivery } from '../../data/delivery.js'
+import { useCatalog } from '../../context/CatalogContext.jsx'
+import { PAYMENT_METHODS, validateDelivery } from '../../data/delivery.js'
 import { formatPrice } from '../../data/boxes.js'
 import DeliveryCalendar from './confirm/DeliveryCalendar.jsx'
 import MasterSummary from './confirm/MasterSummary.jsx'
@@ -14,20 +15,21 @@ const LABEL = 'block text-[11px] font-semibold uppercase tracking-widest text-mu
 // Paso 4 "Confirma": entrega y pago a la izquierda, resumen a la derecha.
 // Este paso no usa la barra inferior de los anteriores.
 export default function ConfirmStep() {
-  const { card, delivery, setDelivery, back, notify } = useGiftBuilder()
+  const { card, delivery, setDelivery, notify, startSealing } = useGiftBuilder()
   const { profile } = useAuth()
+  const { districts, slots, rules } = useCatalog()
   // Los errores se muestran recién cuando intenta sellar el pedido
   const [tried, setTried] = useState(false)
 
   const recipient = delivery.recipient ?? card.to
-  const found = validateDelivery(delivery, recipient)
+  const found = validateDelivery(delivery, recipient, { rules, districts })
   const errors = tried ? found : {}
 
   const seal = () => {
     setTried(true)
     const first = Object.keys(found)[0]
     if (!first) {
-      notify('order-ready')
+      startSealing() // pasa a la pantalla de armado; ahí se guarda el pedido
       return
     }
     notify('need-delivery')
@@ -72,7 +74,7 @@ export default function ConfirmStep() {
 
             <p className={`${LABEL} mt-6 mb-3`}>Franja horaria protocolar</p>
             <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="Franja horaria">
-              {TIME_SLOTS.map((s) => (
+              {slots.map((s) => (
                 <Choice key={s.id} active={s.id === delivery.slot} onClick={() => setDelivery({ slot: s.id })}>
                   <span className="flex items-center gap-1.5 pr-6 text-[13px] font-semibold">
                     {s.extra > 0 && <Star className="size-3.5 shrink-0 text-tertiary" />} {s.name}
@@ -113,7 +115,7 @@ export default function ConfirmStep() {
                 Distrito / zona *
                 <select value={delivery.district} onChange={(e) => setDelivery({ district: e.target.value })} {...field('district')}>
                   <option value="">Elige un distrito</option>
-                  {DISTRICTS.map((d) => <option key={d.id} value={d.id}>{d.name} — {formatPrice(d.fee)}</option>)}
+                  {districts.map((d) => <option key={d.id} value={d.id}>{d.name} — {formatPrice(d.fee)}</option>)}
                 </select>
                 <FieldError text={errors.district} />
               </label>

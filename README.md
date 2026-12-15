@@ -28,34 +28,37 @@ En SQL Editor, ejecutar:
 
 1. `supabase/schema.sql` → tabla `profiles` (nombre y celular) + trigger de registro.
 2. `supabase/products.sql` → tabla `products` (catálogo) con datos iniciales.
+3. `supabase/catalog.sql` → **precios y reglas**: cajas, distritos (envío), franjas horarias y reglas del calendario.
+4. `supabase/orders.sql` → pedidos (`orders`, `order_items`) y las funciones `create_order` y `mark_order_sent`.
+
+Respetar el orden. Se pueden volver a ejecutar sin duplicar datos ni pisar los precios que ya editaste.
+
+**Para cambiar un precio, un costo de envío o una regla del calendario:** Table Editor de Supabase (`boxes`, `districts`, `time_slots`, `delivery_rules`). No hay que tocar el código.
 
 El registro e inicio de sesión usan correo y contraseña.
 
 ---
 
-## Estado actual (14/12/2026)
+## Estado actual (15/12/2026)
 
 ### ▶ Por aquí se continúa
 
-**Siguiente punto: "Sellar y preparar el pedido"** (ver Pendiente 2): tablas de pedidos en Supabase → animación con carga 0–100 % → boleta → botón a WhatsApp. Después, el historial (Pendiente 3).
+**Fases A y B hechas, falta probarlas con el Supabase real.** Pasos para probar: ejecutar `catalog.sql` y `orders.sql`, iniciar sesión, armar un cofre y pulsar "Sellar y preparar pedido".
 
-Antes de empezar, revisar las **Preguntas abiertas** del final. La más importante es el número real de WhatsApp.
+Después sigue el **historial** (`/historial`, Pendiente 3). Se diseña más adelante.
 
-Rama: `paso4`. Al cierre del 14/12 el paso 4 y los arreglos de móvil **no tenían commit** (comprobar con `git status`).
+**WhatsApp:** el número está en `src/data/content.js` (`WHATSAPP_URL`, hoy `51987654321`, de ejemplo). Se cambia a mano.
 
-Probado en modo demo (escritorio en el paso 4; móvil a 390 px en el header y los pasos). Falta probar el paso 4 con el Supabase real.
+Rama: `paso4`. Las Fases A y B aún no tienen commit.
 
 | Parte | Estado |
 |---|---|
-| Inicio (hero, ritual, inspiración, sellos, footer) | ✅ Hecho |
-| Registro / inicio de sesión, rutas privadas | ✅ Hecho |
-| Paso 1 · Elige tu caja | ✅ Hecho |
-| Paso 2 · Añadir productos | ✅ Hecho |
-| Paso 3 · Personaliza tu carta | ✅ Hecho |
-| Paso 4 · Confirma (entrega) | ✅ Hecho (con valores de ejemplo, ver abajo) |
-| Móvil: menú del header y "Listo" en pasos completados | ✅ Hecho |
-| Animación de armado + boleta + WhatsApp | ❌ Pendiente |
-| Guardar pedido en Supabase | ❌ Pendiente |
+| Inicio, registro / sesión, rutas privadas | ✅ Hecho |
+| Pasos 1 a 4 del armador | ✅ Hecho |
+| Precios y reglas en Supabase (`catalog.sql`) | ✅ Hecho (por ejecutar en Supabase) |
+| Guardar pedido en Supabase (`orders.sql`) | ✅ Hecho (por ejecutar en Supabase) |
+| Animación de armado 0–100 % + boleta + botón a WhatsApp | ✅ Hecho |
+| Animación del armado del regalo (cofre, carta, cierre y bolsa ÉLORA) | ✅ Hecho |
 | Historial de pedidos (`/historial`) | ❌ Pendiente (página temporal vacía) |
 
 ---
@@ -74,7 +77,12 @@ Probado en modo demo (escritorio en el paso 4; móvil a 390 px en el header y lo
 | Textos del Inicio y número de WhatsApp | `src/data/content.js` |
 | Componentes de los pasos | `src/components/builder/` |
 | Paso 4: pantalla, calendario y resumen | `src/components/builder/ConfirmStep.jsx` y `confirm/` |
-| Envíos, horarios, pagos y reglas de fecha | `src/data/delivery.js` |
+| Precios y reglas (cajas, envíos, franjas, calendario) | Supabase: `supabase/catalog.sql`, leídos por `src/context/CatalogContext.jsx` |
+| Métodos de pago, fechas y validación del paso 4 | `src/data/delivery.js` |
+| Pantalla de sellado, barra de carga y boleta | `src/components/builder/seal/` |
+| Animación del armado (4 escenas: curaduría, carta, cierre, bolsa) | `src/components/builder/pack/` (`PackingAnimation.jsx` une las escenas) |
+| Productos del pedido → dibujo de cada regalo en la animación | `src/utils/packing.js` |
+| Llamadas a Supabase de pedidos / mensaje de WhatsApp | `src/lib/orders.js`, `src/utils/orderMessage.js` |
 | Header y menú móvil | `src/components/layout/Navbar.jsx` y `MobileMenu.jsx` |
 | Barra de pasos | `src/components/builder/Stepper.jsx` |
 | Historial (temporal) | `src/pages/Orders.jsx` |
@@ -82,7 +90,7 @@ Probado en modo demo (escritorio en el paso 4; móvil a 390 px en el header y lo
 Notas:
 
 - El borrador del regalo se guarda en `sessionStorage` (`elora-gift-draft`).
-- El total que se ve hoy es **estimado**. El total real debe calcularlo la base de datos al crear el pedido.
+- El total del armador es **estimado**. El total real lo calcula `create_order` en la base de datos y es el que sale en la boleta y en WhatsApp.
 - Colores y fuentes: `src/index.css` (`primary` #4a1e2d, `secondary` rosa, `tertiary` dorado; Playfair Display + Plus Jakarta Sans). Clases propias: `.card`, `.eyebrow`, `.btn-primary`.
 - El código está comentado en español.
 
@@ -90,9 +98,9 @@ Notas:
 
 ## Paso 4 "Confirma / Entrega" (hecho)
 
-El botón "Sellar y preparar pedido" solo valida los datos y muestra un aviso; todavía no anima, ni guarda, ni abre WhatsApp. El número de pedido aún no se muestra (lo generará la base de datos).
+El botón "Sellar y preparar pedido" valida los datos y pasa a la pantalla de armado (ver abajo).
 
-**Valores de ejemplo por confirmar** (`src/data/delivery.js`): distritos y costos de envío, anticipación mínima (1 día), máximo 3 meses, "Alta demanda" (domingos, 24/12 y 14/02).
+Los distritos, costos de envío, franjas, anticipación (1 día), máximo 3 meses y "Alta demanda" (domingos, 24/12 y 14/02) son **valores de ejemplo** sembrados en `supabase/catalog.sql`. Se editan en Supabase.
 
 Especificación original:
 
@@ -138,35 +146,47 @@ Dos columnas. **Ya NO lleva la barra inferior** (`ItemsBar`) de los pasos anteri
 
 ---
 
-## Pendiente 2 · Al presionar "Sellar y preparar pedido"
+## Sellar y preparar el pedido (hecho)
 
-1. La pantalla cambia por completo a una **animación de armado del pedido**.
-2. **Barra de carga de 0 % a 100 %**.
-3. Debajo de la animación aparece la **boleta de compra**.
-4. **Botón a WhatsApp** con un mensaje que ya trae todos los datos de la caja, para que el usuario solo lo envíe al número registrado.
-5. El pedido **se guarda en una tabla de Supabase** durante la animación o antes de abrir WhatsApp.
+1. "Sellar" valida y reemplaza todo el armador por la pantalla de armado (`OrderFlow`).
+2. Se llama a `create_order` (valida y calcula precios, envío, total e IGV en la base de datos) mientras corre la barra 0–100 %. La barra espera en 92 % hasta que el servidor responde.
+3. Al llegar a 100 %, en el lugar del cofre se reproduce solo la animación del armado (ver abajo). Debajo aparece la boleta con los datos guardados.
+4. El botón abre WhatsApp con el mensaje armado y marca el pedido como `enviado` (`mark_order_sent`).
+5. Al guardarse, el borrador se vacía y el id del pedido queda en `sessionStorage` (`elora-placed-order`). Si el usuario recarga, ve su boleta sin crear otro pedido. "Armar otro cofre" lo olvida.
+
+**Animación del armado** (`pack/PackingAnimation.jsx`): 4 escenas seguidas, con puntos de progreso y botones "Ir al final" y "Repetir desde el inicio":
+1. **Curaduría:** los regalos reales del pedido caen al cofre.
+2. **Carta:** la carta entra al sobre, se cierra la solapa y cae el lacre elegido.
+3. **Cierre:** el sobre entra al cofre, baja la tapa y se sella con el lacre.
+4. **Entrega:** el cofre cerrado entra a la bolsa crema con el sello de ÉLORA al centro (`BagScene.jsx`).
+
+- Solo recibe el `order` (con `order_items`), así que se puede reutilizar en el historial.
+- Sin animaciones en el sistema (`prefers-reduced-motion`): se ve el estado final de cada escena.
+- Si se recarga la página con un pedido ya guardado, se salta la barra de carga y la animación del armado arranca sola.
+- La decisión de animar la barra se toma una sola vez al entrar (`useState` en `OrderFlow`). Antes, al guardarse el pedido, la barra se cortaba en ~9 %.
+
+**Estados del pedido** (sin panel de administración): solo `borrador` (guardado, aún no enviado a WhatsApp) y `enviado`.
+
+**Sin duplicados:** `create_order` recibe una `idempotency_key` (guardada en el borrador, se renueva si el borrador cambia). Repetir el envío devuelve el mismo pedido.
 
 ## Pendiente 3 · Historial de pedidos
 
 - Se entra desde el header ("Historial de pedidos", `/historial`).
 - Muestra todos los pedidos que el usuario hizo hasta la fecha.
+- Cada pedido debe indicar si es **borrador** (guardado, aún no enviado a WhatsApp) o **enviado** a WhatsApp. Se toma de `orders.status`; la boleta (`OrderReceipt.jsx`) ya tiene esa etiqueta y se puede reutilizar.
+- Se puede reutilizar `PackingAnimation` para volver a ver el armado de cada pedido.
 - Diseño: el usuario puede enviar uno después; si no, seguir el estilo actual de la web.
+- Se hará otro día.
 
 ---
 
-## Detalles técnicos a resolver en la implementación
+## Decisiones tomadas
 
-- Crear `supabase/orders.sql`: tablas de pedidos y detalle, con RLS para que cada usuario vea solo los suyos.
-- Calcular precios, envío y total en la base de datos (función RPC), no confiar en el navegador.
-- Generar el número de pedido en la base de datos.
-- Vaciar el borrador (`reset`) después de guardar el pedido, evitando pedidos duplicados.
-
-## Preguntas abiertas
-
-1. **Número de WhatsApp del negocio:** `src/data/content.js` tiene `51987654321`, que parece de ejemplo. ¿Cuál es el real?
-2. **Costo de envío por distrito:** el diseño solo muestra San Isidro = S/ 20. ¿Qué distritos se atienden y cuánto cuesta cada uno?
-3. **Reglas del calendario:** ¿con cuántos días de anticipación se puede pedir? ¿Qué días son de "Alta demanda"? ¿Hay días sin reparto?
-4. **Factura con RUC:** se piden RUC y razón social. ¿Está bien así?
+- **WhatsApp:** el número lo cambia el dueño a mano en `content.js`.
+- **Envíos y calendario:** se mantienen los valores de ejemplo, editables en Supabase.
+- **Factura con RUC:** se piden RUC y razón social.
+- **Estados:** solo `borrador` y `enviado`; no habrá panel para la empresa.
+- **Historial:** se diseña después; Claude propondrá el diseño.
 
 ---
 

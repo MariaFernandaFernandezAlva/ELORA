@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer } from 'react'
-import { BOXES, STEPS, getBox, getColor, getDesign } from '../data/boxes.js'
+import { BOXES, STEPS, getColor, getDesign } from '../data/boxes.js'
+import { useCatalog } from './CatalogContext.jsx'
 import { countSlots } from '../utils/cofre.js'
 import { INITIAL_CARD, isCardComplete } from '../data/card.js'
 import { INITIAL_DELIVERY } from '../data/delivery.js'
@@ -23,6 +24,9 @@ const STORAGE_KEY = 'elora-gift-draft'
 // - card:   la carta del paso 3 (motivo, caligrafía, sello, nombres y mensaje).
 // - delivery: entrega y pago del paso 4 (fecha, franja, dirección, etc.).
 // - notice: aviso flotante del momento ({ kind, at, ... }) o null. No se guarda en sessionStorage.
+// - orderKey: clave única del intento de pedido. Si el envío se repite (doble clic, reintento)
+//   la base de datos devuelve el MISMO pedido en vez de crear otro. Se renueva si el borrador cambia.
+// - sealing: true mientras se muestra la pantalla de "armado del pedido". No se guarda.
 const INITIAL = {
   step: 0,
   boxId: BOXES.find((b) => b.featured)?.id ?? null,
@@ -31,6 +35,8 @@ const INITIAL = {
   card: INITIAL_CARD,
   delivery: INITIAL_DELIVERY,
   notice: null,
+  orderKey: null,
+  sealing: false,
 }
 
 // Guardamos una "foto" del producto con solo lo que el cofre necesita para dibujarse.
@@ -48,13 +54,24 @@ const snapshot = (p) => ({
 // así el temporizador del aviso se reinicia si el usuario repite la acción.
 const makeNotice = (kind, at, extra = {}) => ({ kind, at, ...extra })
 
+// Acciones que cambian lo que se va a pedir: invalidan la clave de idempotencia
+const EDITS = new Set(['select', 'customize', 'addItem', 'removeOne', 'setCard', 'setDelivery'])
+
 function reducer(state, action) {
+  const next = baseReducer(state, action)
+  return EDITS.has(action.type) && next !== state && next.orderKey ? { ...next, orderKey: null } : next
+}
+
+// Las acciones que consultan cajas reciben "boxes" (precios y capacidad vienen de Supabase)
+const findBox = (boxes, id) => boxes.find((b) => b.id === id) ?? null
+
+function baseReducer(state, action) {
   // Ranuras ocupadas ahora mismo; varias acciones la necesitan
   const slots = countSlots(state.items)
 
   switch (action.type) {
     case 'select': {
-      const box = getBox(action.boxId)
+      const box = findBox(action.boxes, action.boxId)
       if (!box) return state
       // Regla del cambio de tamaño: no se puede elegir una caja donde no entra lo que ya hay
       if (box.maxItems < slots) {
@@ -64,7 +81,7 @@ function reducer(state, action) {
     }
 
     case 'customize': {
-      const box = getBox(action.boxId)
+      const box = findBox(action.boxes, action.boxId)
       if (!box) return state
       // Puede cambiar el color de cualquier tarjeta, pero solo la selecciona si cabe
       const fits = box.maxItems >= slots
@@ -79,7 +96,7 @@ function reducer(state, action) {
     }
 
     case 'addItem': {
-      const box = getBox(state.boxId)
+      const box = findBox(action.boxes, state.boxId)
       // Cofre lleno: no agregamos y avisamos
       if (!box || slots >= box.maxItems) {
         return { ...state, notice: makeNotice('box-full', action.at) }
@@ -133,6 +150,13 @@ function reducer(state, action) {
     case 'dismissNotice':
       return { ...state, notice: null }
 
+    // Pasa a la pantalla de armado. La clave se crea una sola vez por intento (la manda el handler: el reducer es puro)
+    case 'startSealing':
+      return { ...state, sealing: true, notice: null, orderKey: state.orderKey ?? action.key }
+
+    case 'cancelSealing':
+      return { ...state, sealing: false }
+
     case 'reset':
       return INITIAL
 
@@ -154,12 +178,14 @@ function loadDraft() {
     return {
       ...INITIAL,
       ...saved,
-      boxId: getBox(saved.boxId) ? saved.boxId : INITIAL.boxId,
+      boxId: BOXES.some((b) => b.id === saved.boxId) ? saved.boxId : INITIAL.boxId,
       custom: { ...INITIAL.custom, ...saved.custom },
       items,
       card: { ...INITIAL.card, ...saved.card },
       delivery: { ...INITIAL.delivery, ...saved.delivery },
       notice: null,
+      sealing: false,
+      orderKey: typeof saved.orderKey === 'string' ? saved.orderKey : null,
     }
   } catch {
     return INITIAL
@@ -168,41 +194,45 @@ function loadDraft() {
 
 export function GiftBuilderProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, undefined, loadDraft)
+  const { boxes } = useCatalog()
 
   // Guardamos el borrador sin el aviso (un aviso no debe reaparecer al recargar)
   useEffect(() => {
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, notice: null }))
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, notice: null, sealing: false }))
     } catch { /* almacenamiento bloqueado */ }
   }, [state])
 
   // Date.now() se calcula AQUÍ y no en el reducer: el reducer debe ser "puro"
   // (mismo estado + misma acción = mismo resultado, sin leer la hora ni nada externo).
-  const selectBox = useCallback((boxId) => dispatch({ type: 'select', boxId, at: Date.now() }), [])
-  const customize = useCallback((boxId, patch) => dispatch({ type: 'customize', boxId, patch }), [])
+  const selectBox = useCallback((boxId) => dispatch({ type: 'select', boxId, boxes, at: Date.now() }), [boxes])
+  const customize = useCallback((boxId, patch) => dispatch({ type: 'customize', boxId, patch, boxes }), [boxes])
   const goTo = useCallback((step) => dispatch({ type: 'goTo', step, at: Date.now() }), [])
   const startResize = useCallback(() => dispatch({ type: 'goTo', step: 0, force: true, at: Date.now() }), [])
-  const addItem = useCallback((product) => dispatch({ type: 'addItem', product, at: Date.now() }), [])
+  const addItem = useCallback((product) => dispatch({ type: 'addItem', product, boxes, at: Date.now() }), [boxes])
   const removeOne = useCallback((productId) => dispatch({ type: 'removeOne', productId }), [])
   const setCard = useCallback((patch) => dispatch({ type: 'setCard', patch }), [])
   const setDelivery = useCallback((patch) => dispatch({ type: 'setDelivery', patch }), [])
   const notify = useCallback((kind) => dispatch({ type: 'notify', kind, at: Date.now() }), [])
   const dismissNotice = useCallback(() => dispatch({ type: 'dismissNotice' }), [])
   const reset = useCallback(() => dispatch({ type: 'reset' }), [])
+  const startSealing = useCallback(() => dispatch({ type: 'startSealing', key: crypto.randomUUID() }), [])
+  const cancelSealing = useCallback(() => dispatch({ type: 'cancelSealing' }), [])
 
   // ¿Esta caja puede contener lo que ya hay en el cofre? (el paso 1 lo usa para bloquear tarjetas)
   const canUseBox = useCallback(
-    (boxId) => (getBox(boxId)?.maxItems ?? 0) >= countSlots(state.items),
-    [state.items]
+    (boxId) => (findBox(boxes, boxId)?.maxItems ?? 0) >= countSlots(state.items),
+    [boxes, state.items]
   )
 
   // Objetos completos de lo que eligió el usuario
   const selection = useMemo(() => {
-    const box = getBox(state.boxId)
+    // Si la caja guardada en el borrador ya no existe en el catálogo, usamos la primera disponible
+    const box = findBox(boxes, state.boxId) ?? boxes[0]
     if (!box) return null
     const c = state.custom[box.id]
     return { box, color: getColor(c.color), design: getDesign(c.design) }
-  }, [state.boxId, state.custom])
+  }, [boxes, state.boxId, state.custom])
 
   // Números del cofre que muestran el visualizador, la boleta y la barra flotante
   const summary = useMemo(() => {
@@ -221,6 +251,7 @@ export function GiftBuilderProvider({ children }) {
   const value = useMemo(
     () => ({
       ...state,
+      boxId: selection?.box.id ?? state.boxId,
       selection,
       summary,
       selectBox,
@@ -236,9 +267,11 @@ export function GiftBuilderProvider({ children }) {
       notify,
       canUseBox,
       dismissNotice,
+      startSealing,
+      cancelSealing,
       reset,
     }),
-    [state, selection, summary, selectBox, customize, goTo, startResize, addItem, removeOne, setCard, setDelivery, notify, canUseBox, dismissNotice, reset]
+    [state, selection, summary, selectBox, customize, goTo, startResize, addItem, removeOne, setCard, setDelivery, notify, canUseBox, dismissNotice, startSealing, cancelSealing, reset]
   )
 
   return <GiftBuilderContext.Provider value={value}>{children}</GiftBuilderContext.Provider>
